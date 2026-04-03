@@ -1,100 +1,51 @@
 document.addEventListener("DOMContentLoaded", () => {
+  const reveals = document.querySelectorAll(".reveal");
+  const leadForm = document.getElementById("leadForm");
+  const formStatus = document.getElementById("formStatus");
 
-  const canvas = document.getElementById("airCanvas");
-  const ctx = canvas.getContext("2d");
-  const btn = document.getElementById("acBtn");
-  const freeze = document.getElementById("freezeEffect");
-  const sound = document.getElementById("acSound");
-  const tempDisplay = document.getElementById("tempDisplay");
+  const revealOnView = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("visible");
+          revealOnView.unobserve(entry.target);
+        }
+      });
+    },
+    { threshold: 0.18 }
+  );
 
-  canvas.width = 220;   
-  canvas.height = 80;
+  reveals.forEach((item) => revealOnView.observe(item));
 
-  let particles = [];
-  let ligado = true;
-  let temperatura = 24;
+  if (!leadForm || !formStatus) {
+    return;
+  }
 
-  let mouseX = 100;
-  let mouseY = 40;
+  leadForm.addEventListener("submit", (event) => {
+    event.preventDefault();
 
-  // botão liga/desliga (CORRIGIDO)
-  btn.addEventListener("click", () => {
-    ligado = !ligado;
+    const formData = new FormData(leadForm);
+    const nome = (formData.get("nome") || "").toString().trim();
+    const bairro = (formData.get("bairro") || "").toString().trim();
+    const servico = (formData.get("servico") || "").toString().trim();
+    const mensagem = (formData.get("mensagem") || "").toString().trim();
 
-    freeze.style.backdropFilter = ligado ? "blur(4px)" : "blur(0px)";
-
-    if (ligado) {
-      sound.volume = 0.2;
-      sound.play();
-    } else {
-      sound.pause();
+    if (!nome || !mensagem) {
+      formStatus.textContent = "Preencha pelo menos nome e necessidade para enviar seu pedido.";
+      return;
     }
+
+    const textoWhatsApp = [
+      "Ola, vim pelo site da Clima Frio.",
+      `Nome: ${nome}`,
+      `Bairro: ${bairro || "Nao informado"}`,
+      `Servico: ${servico || "Nao informado"}`,
+      `Detalhes: ${mensagem}`
+    ].join("\n");
+
+    const url = `https://wa.me/5548999999999?text=${encodeURIComponent(textoWhatsApp)}`;
+
+    formStatus.textContent = "Abrindo o WhatsApp com sua mensagem pronta...";
+    window.open(url, "_blank", "noopener,noreferrer");
   });
-
-  // mouse influencia o vento
-  document.addEventListener("mousemove", (e) => {
-    mouseX = e.clientX;
-    mouseY = e.clientY;
-  });
-
-  // cria partículas
-  function createParticle() {
-    particles.push({
-      x: 10,
-      y: Math.random() * canvas.height,
-      size: Math.random() * 4 + 2,
-      speed: Math.random() * 3 + 1,
-      opacity: 1
-    });
-  }
-
-  // animação do ar
-  function animate() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    if (ligado && particles.length < 80) {
-      createParticle();
-    }
-
-    for (let i = particles.length - 1; i >= 0; i--) {
-      let p = particles[i];
-
-      p.x += p.speed;
-
-      let dx = mouseX - p.x;
-      let dy = mouseY - p.y;
-
-      p.y += Math.sin(p.x * 0.05) * 0.5 + dy * 0.0003;
-
-      p.opacity -= 0.01;
-
-      ctx.fillStyle = `rgba(0,200,255,${p.opacity})`;
-      ctx.fillRect(p.x, p.y, p.size, p.size);
-
-      if (p.opacity <= 0) {
-        particles.splice(i, 1);
-      }
-    }
-
-    requestAnimationFrame(animate);
-  }
-
-  // temperatura dinâmica
-  function atualizarTemp() {
-    if (ligado && temperatura > 18) {
-      temperatura -= 0.03;
-    }
-
-    if (!ligado && temperatura < 28) {
-      temperatura += 0.03;
-    }
-
-    tempDisplay.innerText = temperatura.toFixed(1) + "°C";
-
-    requestAnimationFrame(atualizarTemp);
-  }
-
-  animate();
-  atualizarTemp();
-
 });
